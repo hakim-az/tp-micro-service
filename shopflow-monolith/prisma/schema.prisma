@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ================ Users bounded context ================
+
+enum UserRole {
+  CLIENT
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  role          UserRole @default(CLIENT)
+  street        String
+  city          String
+  zipCode       String
+  country       String
+  registeredAt  DateTime @default(now())
+
+  orders        Order[]
+
+  @@map("users")
+}
+
+// ================ Catalog bounded context ================
+
+model Product {
+  id           String   @id @default(uuid())
+  sku          String   @unique
+  name         String
+  description  String   @default("")
+  priceAmount  Int
+  priceCurrency String  @default("EUR")
+  category     String
+  stock        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("products")
+  @@index([category])
+}
+
+// ================ Ordering bounded context ================
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CONFIRMED
+  CANCELLED
+}
+
+model Order {
+  id               String      @id @default(uuid())
+  userId           String
+  status           OrderStatus @default(PENDING)
+  totalAmount      Int
+  totalCurrency    String      @default("EUR")
+  shippingStreet   String
+  shippingCity     String
+  shippingZipCode  String
+  shippingCountry  String
+  placedAt         DateTime    @default(now())
+  paidAt           DateTime?
+  paymentId        String?
+
+  user             User        @relation(fields: [userId], references: [id])
+  lines            OrderLine[]
+
+  @@map("orders")
+  @@index([userId])
+}
+
+model OrderLine {
+  id           String @id @default(uuid())
+  orderId      String
+  productId    String
+  productName  String
+  unitPriceAmount Int
+  unitPriceCurrency String @default("EUR")
+  quantity     Int
+
+  order        Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_lines")
+  @@index([orderId])
+}
+
+// ================ Payments bounded context ================
+
+enum PaymentStatus {
+  PENDING
+  PROCESSED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CARD
+  PAYPAL
+  BANK_TRANSFER
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  orderId       String
+  amount        Int
+  currency      String        @default("EUR")
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  transactionId String?
+  processedAt   DateTime?
+  refundedAt    DateTime?
+  failedReason  String?
+  createdAt     DateTime      @default(now())
+
+  @@map("payments")
+  @@index([orderId])
+}
+
+// ================ Notifications bounded context ================
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model Notification {
+  id           String              @id @default(uuid())
+  channel      NotificationChannel
+  recipient    String
+  templateId   String
+  payload      Json
+  status       NotificationStatus  @default(QUEUED)
+  queuedAt     DateTime            @default(now())
+  sentAt       DateTime?
+  failedReason String?
+
+  @@map("notifications")
+}

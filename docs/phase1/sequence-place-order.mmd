@@ -1,0 +1,77 @@
+%% ShopFlow — Diagramme de séquence : passage de commande (happy path)
+
+sequenceDiagram
+  autonumber
+  actor Client
+  participant API as API (Controller)
+  participant Ordering as OrderingService
+  participant Catalog as CatalogService (ACL)
+  participant OrderRepo as OrderRepository
+  participant Bus as EventBus
+  participant Payments as PaymentsService
+  participant Gateway as PaymentGateway
+  participant PayRepo as PaymentRepository
+  participant Notif as NotificationsService
+
+  Client->>API: POST /api/orders {lines, address} (JWT)
+  API->>Ordering: placeOrder(command)
+
+  loop pour chaque line
+    Ordering->>Catalog: getSnapshot(productId)
+    Catalog-->>Ordering: { name, price }
+    Ordering->>Catalog: reserveStock(productId, qty)
+    Catalog-->>Ordering: ok
+  end
+
+  Ordering->>Ordering: Order.place(userId, lines, address)
+  Ordering->>OrderRepo: save(order) [status=PENDING]
+  Ordering->>Bus: publish(OrderPlaced)
+  Ordering-->>API: orderId
+  API-->>Client: 201 Created {orderId, total}
+
+  Bus-->>Notif: OrderPlaced
+  Notif->>Notif: send "order-placed" email
+
+  Client->>API: POST /api/payments {orderId, method}
+  API->>Payments: processPayment(command)
+  Payments->>OrderRepo: findById(orderId)
+  OrderRepo-->>Payments: order (PENDING, total)
+  Payments->>Gateway: charge(amount, method)
+
+  alt succès (80%)
+    Gateway-->>Payments: { ok, transactionId }
+    Payments->>Payments: Payment.process() [status=PROCESSED]
+    Payments->>PayRepo: save(payment)
+    Payments->>Bus: publish(PaymentProcessed)
+    Payments-->>API: paymentId
+    API-->>Client: 200 OK
+
+    Bus-->>Ordering: PaymentProcessed
+    Ordering->>OrderRepo: findById(orderId)
+    OrderRepo-->>Ordering: order
+    Ordering->>Ordering: order.markAsPaid(paymentId)
+    Ordering->>OrderRepo: save(order) [status=PAID → CONFIRMED]
+    Ordering->>Bus: publish(OrderConfirmed)
+
+    Bus-->>Notif: PaymentProcessed
+    Notif->>Notif: send "payment-confirmed" email
+    Bus-->>Notif: OrderConfirmed
+    Notif->>Notif: send "order-confirmed" email
+
+  else échec (20%)
+    Gateway-->>Payments: { failed, reason }
+    Payments->>Payments: Payment.fail(reason) [status=FAILED]
+    Payments->>PayRepo: save(payment)
+    Payments->>Bus: publish(PaymentFailed)
+    Payments-->>API: 402 Payment Required
+
+    Bus-->>Ordering: PaymentFailed
+    Ordering->>OrderRepo: findById(orderId)
+    Ordering->>Ordering: order.cancel("payment_failed")
+    Ordering->>OrderRepo: save(order) [status=CANCELLED]
+    Ordering->>Catalog: releaseStock(productId, qty)
+    Ordering->>Bus: publish(OrderCancelled)
+
+    Bus-->>Notif: PaymentFailed
+    Notif->>Notif: send "payment-failed" email
+  end

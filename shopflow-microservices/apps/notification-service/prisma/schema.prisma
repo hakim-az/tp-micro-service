@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/notification-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("NOTIFICATION_DB_URL")
+}
+
+enum NotificationChannel { EMAIL SMS }
+enum NotificationStatus  { QUEUED SENT FAILED }
+
+model Notification {
+  id           String              @id @default(uuid())
+  channel      NotificationChannel
+  recipient    String
+  templateId   String
+  payload      Json
+  status       NotificationStatus  @default(QUEUED)
+  queuedAt     DateTime            @default(now())
+  sentAt       DateTime?
+  failedReason String?
+
+  @@map("notifications")
+}

@@ -1,0 +1,84 @@
+%% ShopFlow — Class Diagram Bounded Context ORDERING
+
+classDiagram
+  direction LR
+
+  class Order {
+    <<Aggregate Root>>
+    -id: OrderId
+    -userId: UserId
+    -lines: OrderLine[]
+    -shippingAddress: ShippingAddress
+    -status: OrderStatus
+    -placedAt: Date
+    -paidAt: Date?
+    -paymentId: PaymentId?
+    +place(userId, lines, address) Order
+    +markAsPaid(paymentId) void
+    +confirm() void
+    +cancel(reason: string) void
+    +totalAmount() Money
+  }
+
+  class OrderLine {
+    <<Value Object>>
+    -productId: ProductId
+    -productName: string
+    -unitPrice: Money
+    -quantity: number
+    +subtotal() Money
+  }
+
+  class OrderStatus {
+    <<Value Object / enum>>
+    PENDING
+    PAID
+    CONFIRMED
+    CANCELLED
+  }
+
+  class ShippingAddress {
+    <<Value Object>>
+    -street: string
+    -city: string
+    -zipCode: string
+    -country: string
+  }
+
+  class Money {
+    <<Value Object (shared)>>
+    -amount: number
+    -currency: string
+  }
+
+  class OrderId {
+    <<Value Object>>
+    -value: UUID
+  }
+
+  class OrderRepository {
+    <<Interface>>
+    +findById(id: OrderId) Promise~Order~
+    +findByUserId(userId: UserId) Promise~Order[]~
+    +save(order: Order) Promise~void~
+  }
+
+  class OrderTotalCalculator {
+    <<Domain Service>>
+    +compute(lines: OrderLine[]) Money
+  }
+
+  class ProductCatalogPort {
+    <<ACL / Port>>
+    +getSnapshot(productId: ProductId) ProductSnapshot
+    +reserveStock(productId: ProductId, qty: number) void
+  }
+
+  Order *-- OrderId
+  Order "1" *-- "1..*" OrderLine
+  Order *-- OrderStatus
+  Order *-- ShippingAddress
+  OrderLine *-- Money
+  OrderRepository ..> Order : manages
+  Order ..> OrderTotalCalculator : uses
+  Order ..> ProductCatalogPort : reads via ACL

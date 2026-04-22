@@ -1,0 +1,48 @@
+@startuml ShopFlow Context Map
+!theme plain
+title ShopFlow — Context Map (DDD)
+
+skinparam componentStyle rectangle
+skinparam padding 10
+
+package "Users (BC)" as Users {
+  component "User\n(Aggregate Root)" as U
+}
+
+package "Catalog (BC)" as Catalog {
+  component "Product\n(Aggregate Root)" as P
+}
+
+package "Ordering (BC)" as Ordering {
+  component "Order\n(Aggregate Root)" as O
+}
+
+package "Payments (BC)" as Payments {
+  component "Payment\n(Aggregate Root)" as PAY
+}
+
+package "Notifications (BC)" as Notifications {
+  component "Notification\n(Aggregate Root)" as N
+}
+
+' Relations synchrones
+Users -right-> Ordering : <<Customer/Supplier>>\nuserId lookup
+Catalog -right-> Ordering : <<Customer/Supplier + ACL>>\nproduct snapshot
+
+' Relations asynchrones (events)
+Ordering .down.> Payments : <<event>>\nOrderPlaced
+Payments .up.> Ordering : <<event>>\nPaymentProcessed\nPaymentFailed
+
+Users .down.> Notifications : <<event>>\nUserRegistered
+Ordering .down.> Notifications : <<event>>\nOrderPlaced\nOrderConfirmed\nOrderCancelled
+Payments .down.> Notifications : <<event>>\nPaymentProcessed\nPaymentFailed\nPaymentRefunded
+Catalog .down.> Notifications : <<event>>\nStockDepleted
+
+legend right
+  **Légende**
+  → ligne pleine : appel synchrone (HTTP/REST)
+  ⇢ ligne pointillée : événement asynchrone
+  ACL : Anti-Corruption Layer
+endlegend
+
+@enduml

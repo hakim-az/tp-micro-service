@@ -1,0 +1,39 @@
+%% ShopFlow — Context Map
+%% Rendu GitHub natif. Pour export PNG : utiliser https://mermaid.live ou la CLI mermaid-cli.
+
+flowchart LR
+  subgraph Users["USERS (Bounded Context)"]
+    U[User Aggregate]
+  end
+
+  subgraph Catalog["CATALOG (Bounded Context)"]
+    P[Product Aggregate]
+  end
+
+  subgraph Ordering["ORDERING (Bounded Context)"]
+    O[Order Aggregate]
+  end
+
+  subgraph Payments["PAYMENTS (Bounded Context)"]
+    PAY[Payment Aggregate]
+  end
+
+  subgraph Notifications["NOTIFICATIONS (Bounded Context)"]
+    N[Notification Aggregate]
+  end
+
+  %% Relations synchrones (Customer/Supplier + ACL)
+  Users -- "C/S: userId lookup" --> Ordering
+  Catalog -- "C/S + ACL: product snapshot" --> Ordering
+
+  %% Relations asynchrones (Published Language - events)
+  Ordering -. "event: OrderPlaced" .-> Payments
+  Payments -. "event: PaymentProcessed / PaymentFailed" .-> Ordering
+
+  Users -. "event: UserRegistered" .-> Notifications
+  Ordering -. "event: OrderPlaced / OrderConfirmed / OrderCancelled" .-> Notifications
+  Payments -. "event: PaymentProcessed / PaymentFailed / PaymentRefunded" .-> Notifications
+  Catalog -. "event: StockDepleted" .-> Notifications
+
+  classDef ctx fill:#eef,stroke:#336,stroke-width:2px
+  class Users,Catalog,Ordering,Payments,Notifications ctx

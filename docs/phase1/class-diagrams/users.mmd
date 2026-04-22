@@ -1,0 +1,72 @@
+%% ShopFlow — Class Diagram Bounded Context USERS
+
+classDiagram
+  direction LR
+
+  class User {
+    <<Aggregate Root>>
+    -id: UserId
+    -email: Email
+    -password: Password
+    -role: Role
+    -address: Address
+    -registeredAt: Date
+    +register(email, plain, address) User
+    +authenticate(plain) boolean
+    +changeAddress(newAddress) void
+    +promoteToAdmin() void
+  }
+
+  class Email {
+    <<Value Object>>
+    -value: string
+    +Email(raw: string)
+    +equals(other) boolean
+  }
+
+  class Password {
+    <<Value Object>>
+    -hash: string
+    +fromPlain(plain, hasher) Password
+    +matches(plain, hasher) boolean
+  }
+
+  class Role {
+    <<Value Object / enum>>
+    CLIENT
+    ADMIN
+  }
+
+  class Address {
+    <<Value Object>>
+    -street: string
+    -city: string
+    -zipCode: string
+    -country: string
+  }
+
+  class UserId {
+    <<Value Object>>
+    -value: UUID
+  }
+
+  class UserRepository {
+    <<Interface>>
+    +findById(id: UserId) Promise~User~
+    +findByEmail(email: Email) Promise~User~
+    +save(user: User) Promise~void~
+  }
+
+  class PasswordHasher {
+    <<Domain Service>>
+    +hash(plain: string) string
+    +verify(plain, hash) boolean
+  }
+
+  User *-- UserId
+  User *-- Email
+  User *-- Password
+  User *-- Role
+  User *-- Address
+  UserRepository ..> User : manages
+  User ..> PasswordHasher : uses

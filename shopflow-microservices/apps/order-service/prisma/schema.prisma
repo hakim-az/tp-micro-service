@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/order-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("ORDER_DB_URL")
+}
+
+enum OrderStatus { PENDING PAID CONFIRMED CANCELLED }
+
+model Order {
+  id               String      @id @default(uuid())
+  userId           String
+  status           OrderStatus @default(PENDING)
+  totalAmount      Int
+  totalCurrency    String      @default("EUR")
+  shippingStreet   String
+  shippingCity     String
+  shippingZipCode  String
+  shippingCountry  String
+  placedAt         DateTime    @default(now())
+  paidAt           DateTime?
+  paymentId        String?
+
+  lines OrderLine[]
+
+  @@map("orders")
+  @@index([userId])
+}
+
+model OrderLine {
+  id                String @id @default(uuid())
+  orderId           String
+  productId         String
+  productName       String
+  unitPriceAmount   Int
+  unitPriceCurrency String @default("EUR")
+  quantity          Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_lines")
+  @@index([orderId])
+}

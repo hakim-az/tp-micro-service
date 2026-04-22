@@ -1,0 +1,69 @@
+%% ShopFlow — Class Diagram Bounded Context CATALOG
+
+classDiagram
+  direction LR
+
+  class Product {
+    <<Aggregate Root>>
+    -id: ProductId
+    -sku: Sku
+    -name: string
+    -description: string
+    -price: Money
+    -category: Category
+    -stock: StockLevel
+    -createdAt: Date
+    +create(name, sku, price, category, initialStock) Product
+    +increaseStock(qty: number) void
+    +decreaseStock(qty: number) void
+    +changePrice(newPrice: Money) void
+  }
+
+  class StockLevel {
+    <<Entity (child of Product)>>
+    -quantity: number
+    +increase(qty: number) void
+    +decrease(qty: number) void
+    +isDepleted() boolean
+  }
+
+  class Sku {
+    <<Value Object>>
+    -value: string
+    +Sku(raw: string)
+    +equals(other: Sku) boolean
+  }
+
+  class Money {
+    <<Value Object>>
+    -amount: number
+    -currency: string
+    +add(other: Money) Money
+    +multiply(n: number) Money
+    +equals(other: Money) boolean
+  }
+
+  class Category {
+    <<Value Object>>
+    -name: string
+  }
+
+  class ProductId {
+    <<Value Object>>
+    -value: UUID
+  }
+
+  class ProductRepository {
+    <<Interface>>
+    +findById(id: ProductId) Promise~Product~
+    +findBySku(sku: Sku) Promise~Product~
+    +findPaginated(params) Promise~Paginated~Product~~
+    +save(product: Product) Promise~void~
+  }
+
+  Product *-- ProductId
+  Product *-- Sku
+  Product *-- Money : price
+  Product *-- Category
+  Product *-- StockLevel
+  ProductRepository ..> Product : manages

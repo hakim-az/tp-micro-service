@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/payment-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PAYMENT_DB_URL")
+}
+
+enum PaymentStatus { PENDING PROCESSED FAILED REFUNDED }
+enum PaymentMethod { CARD PAYPAL BANK_TRANSFER }
+
+model Payment {
+  id            String        @id @default(uuid())
+  orderId       String
+  amount        Int
+  currency      String        @default("EUR")
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  transactionId String?
+  processedAt   DateTime?
+  refundedAt    DateTime?
+  failedReason  String?
+  createdAt     DateTime      @default(now())
+
+  @@map("payments")
+  @@index([orderId])
+}

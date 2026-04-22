@@ -1,0 +1,76 @@
+%% ShopFlow — Class Diagram Bounded Context PAYMENTS
+
+classDiagram
+  direction LR
+
+  class Payment {
+    <<Aggregate Root>>
+    -id: PaymentId
+    -orderId: OrderId
+    -amount: Money
+    -method: PaymentMethod
+    -status: PaymentStatus
+    -transactionId: TransactionId?
+    -processedAt: Date?
+    -refundedAt: Date?
+    +process(orderId, amount, method, gateway) Payment
+    +refund() void
+  }
+
+  class PaymentStatus {
+    <<Value Object / enum>>
+    PENDING
+    PROCESSED
+    FAILED
+    REFUNDED
+  }
+
+  class PaymentMethod {
+    <<Value Object / enum>>
+    CARD
+    PAYPAL
+    BANK_TRANSFER
+  }
+
+  class TransactionId {
+    <<Value Object>>
+    -value: string
+  }
+
+  class Money {
+    <<Value Object (shared)>>
+    -amount: number
+    -currency: string
+  }
+
+  class PaymentId {
+    <<Value Object>>
+    -value: UUID
+  }
+
+  class OrderId {
+    <<Value Object (ref)>>
+    -value: UUID
+  }
+
+  class PaymentRepository {
+    <<Interface>>
+    +findById(id: PaymentId) Promise~Payment~
+    +findByOrderId(orderId: OrderId) Promise~Payment[]~
+    +save(payment: Payment) Promise~void~
+  }
+
+  class PaymentGateway {
+    <<Domain Service / Port>>
+    +charge(amount: Money, method: PaymentMethod) GatewayResult
+    +refund(transactionId: TransactionId) GatewayResult
+  }
+
+  Payment *-- PaymentId
+  Payment *-- OrderId
+  Payment *-- Money
+  Payment *-- PaymentMethod
+  Payment *-- PaymentStatus
+  Payment o-- TransactionId
+  PaymentRepository ..> Payment : manages
+  Payment ..> PaymentGateway : uses

@@ -1,0 +1,79 @@
+%% ShopFlow — Class Diagram Bounded Context NOTIFICATIONS
+
+classDiagram
+  direction LR
+
+  class Notification {
+    <<Aggregate Root>>
+    -id: NotificationId
+    -channel: Channel
+    -recipient: Recipient
+    -template: Template
+    -payload: Record~string, unknown~
+    -status: DeliveryStatus
+    -queuedAt: Date
+    -sentAt: Date?
+    -failedReason: string?
+    +create(channel, recipient, template, payload) Notification
+    +markAsSent() void
+    +markAsFailed(reason: string) void
+  }
+
+  class Channel {
+    <<Value Object / enum>>
+    EMAIL
+    SMS
+  }
+
+  class Recipient {
+    <<Value Object>>
+    -address: string
+  }
+
+  class Template {
+    <<Value Object>>
+    -id: string
+  }
+
+  class DeliveryStatus {
+    <<Value Object / enum>>
+    QUEUED
+    SENT
+    FAILED
+  }
+
+  class NotificationId {
+    <<Value Object>>
+    -value: UUID
+  }
+
+  class NotificationRepository {
+    <<Interface>>
+    +findById(id: NotificationId) Promise~Notification~
+    +save(notification: Notification) Promise~void~
+  }
+
+  class NotificationSender {
+    <<Domain Service / Port>>
+    +send(notification: Notification) Promise~SenderResult~
+  }
+
+  class DomainEventListeners {
+    <<Application layer>>
+    +onUserRegistered(evt) void
+    +onOrderPlaced(evt) void
+    +onOrderConfirmed(evt) void
+    +onOrderCancelled(evt) void
+    +onPaymentProcessed(evt) void
+    +onPaymentFailed(evt) void
+    +onStockDepleted(evt) void
+  }
+
+  Notification *-- NotificationId
+  Notification *-- Channel
+  Notification *-- Recipient
+  Notification *-- Template
+  Notification *-- DeliveryStatus
+  NotificationRepository ..> Notification : manages
+  Notification ..> NotificationSender : uses
+  DomainEventListeners ..> Notification : creates

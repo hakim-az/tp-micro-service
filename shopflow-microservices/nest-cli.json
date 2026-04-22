@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/api-gateway/src",
+  "monorepo": true,
+  "root": "apps/api-gateway",
+  "compilerOptions": {
+    "webpack": false,
+    "tsConfigPath": "tsconfig.build.json"
+  },
+  "projects": {
+    "api-gateway": {
+      "type": "application",
+      "root": "apps/api-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-gateway/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "user-service": {
+      "type": "application",
+      "root": "apps/user-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/user-service/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "product-service": {
+      "type": "application",
+      "root": "apps/product-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/product-service/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "order-service": {
+      "type": "application",
+      "root": "apps/order-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/order-service/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "payment-service": {
+      "type": "application",
+      "root": "apps/payment-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/payment-service/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "notification-service": {
+      "type": "application",
+      "root": "apps/notification-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/notification-service/src",
+      "compilerOptions": { "tsConfigPath": "tsconfig.build.json" }
+    },
+    "shared-domain": { "type": "library", "root": "libs/shared-domain", "entryFile": "index", "sourceRoot": "libs/shared-domain/src" },
+    "shared-events": { "type": "library", "root": "libs/shared-events", "entryFile": "index", "sourceRoot": "libs/shared-events/src" },
+    "shared-auth": { "type": "library", "root": "libs/shared-auth", "entryFile": "index", "sourceRoot": "libs/shared-auth/src" }
+  }
+}
